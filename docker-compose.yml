@@ -1,0 +1,126 @@
+# CertiVerify - whole system in containers.
+#
+#   cp .env.example .env        # then edit the secrets
+#   docker compose up -d --build
+#   docker compose up -d --scale certificate-service=3   # more instances -> load balancing
+#
+# Only the API gateway (8080) and the Eureka dashboard (8761) are published.
+# Everything else talks over the private network and is found through Eureka.
+
+x-service-env: &service-env
+  EUREKA_URL: http://eureka-server:8761/eureka/
+  JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (min 32 characters)}
+  DB_USERNAME: ${DB_USERNAME:-postgres}
+  DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  eureka-server:
+    build: ./eureka-server
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
+    restart: unless-stopped
+
+  auth-service:
+    build: ./auth-service
+    environment:
+      <<: *service-env
+      DB_URL: jdbc:postgresql://postgres:5432/certiverify_auth
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  certificate-service:
+    build: ./certificate-service
+    # two instances by default: Eureka + the load balancer spread requests over them
+    deploy:
+      replicas: 2
+    environment:
+      <<: *service-env
+      DB_URL: jdbc:postgresql://postgres:5432/certiverify_certificate
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
+      SIGNING_PRIVATE_KEY: ${SIGNING_PRIVATE_KEY:-}
+      SIGNING_PUBLIC_KEY: ${SIGNING_PUBLIC_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  application-service:
+    build: ./application-service
+    deploy:
+      replicas: 2
+    environment:
+      <<: *service-env
+      DB_URL: jdbc:postgresql://postgres:5432/certiverify_application
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  verification-service:
+    build: ./verification-service
+    # the public, high-volume service: run several instances
+    deploy:
+      replicas: 2
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api-gateway:
+    build: ./api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (min 32 characters)}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:4200,http://localhost:5173}
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+      certificate-service:
+        condition: service_started
+      application-service:
+        condition: service_started
+      verification-service:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  pgdata:

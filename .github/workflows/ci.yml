@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [eureka-server, auth-service, certificate-service, application-service, verification-service, api-gateway]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Unit + integration tests with coverage
+        working-directory: ${{ matrix.module }}
+        run: mvn -B verify
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ matrix.module }}
+          path: |
+            ${{ matrix.module }}/target/surefire-reports
+            ${{ matrix.module }}/target/site/jacoco
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build all images
+        run: |
+          cp .env.example .env
+          docker compose build
+      - name: Smoke test (start the stack and call the gateway)
+        run: |
+          docker compose up -d
+          for i in $(seq 1 40); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/actuator/health || true)
+            [ "$code" = "200" ] && break
+            sleep 5
+          done
+          curl -fs http://localhost:8080/actuator/health
+          docker compose ps
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --tail=100

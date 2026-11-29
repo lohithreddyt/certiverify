@@ -1,0 +1,6 @@
+target/
+.mvn/wrapper/*.jar
+.classpath
+.project
+.settings/
+*.log

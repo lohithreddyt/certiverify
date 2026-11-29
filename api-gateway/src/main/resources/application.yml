@@ -1,0 +1,60 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: API-GATEWAY
+  cloud:
+    loadbalancer:
+      # re-read the instance list often so scaled-up / crashed instances are noticed
+      cache:
+        ttl: 10s
+    gateway:
+      server:
+        webmvc:
+          routes:
+            - id: auth-service
+              uri: lb://AUTH-SERVICE
+              predicates:
+                - Path=/api/auth/**
+            - id: application-service
+              uri: lb://APPLICATION-SERVICE
+              predicates:
+                - Path=/api/applications/**
+            - id: certificate-service
+              uri: lb://CERTIFICATE-SERVICE
+              predicates:
+                - Path=/api/certificates/**
+            - id: verification-service
+              uri: lb://VERIFICATION-SERVICE
+              predicates:
+                - Path=/api/verify/**
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    register-with-eureka: true
+    fetch-registry: true
+    # pick up new / removed service instances quickly (load balancing)
+    registry-fetch-interval-seconds: 10
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.cloud.client.ip-address}:${spring.application.name}:${server.port}
+jwt:
+  secret: ${JWT_SECRET:CertiVerifySecretKey2026SecureJwtKeyForProject}
+cors:
+  # comma separated list of frontend origins (React 3000, Angular 4200, Vite 5173)
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:4200,http://localhost:5173}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html

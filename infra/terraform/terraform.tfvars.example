@@ -1,0 +1,12 @@
+# cp terraform.tfvars.example terraform.tfvars   (terraform.tfvars is git-ignored)
+aws_region  = "ap-south-1"
+repo_url    = "https://github.com/<your-user>/<your-repo>.git"
+repo_branch = "main"
+
+# optional SSH access
+# key_name         = "my-keypair"
+# ssh_allowed_cidr = "203.0.113.4/32"
+
+# optional first admin account
+# admin_email    = "admin@example.com"
+# admin_password = "use-a-strong-password"

@@ -1,0 +1,10 @@
+.env
+target/
+*.log
+.idea/
+.vscode/
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+qr-*.png
