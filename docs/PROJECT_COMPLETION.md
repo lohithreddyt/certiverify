@@ -8,10 +8,12 @@
 ## Executable evidence
 
 - All six Maven modules verified successfully.
-- 148 tests pass: Eureka 1, Auth 22, Certificate 45, Application 38, Verification 28, Gateway 14.
+- 149 tests pass: Eureka 1, Auth 22, Certificate 45, Application 38, Verification 28, Gateway 15.
 - Docker Compose stack started with PostgreSQL, Eureka, Auth, two Application replicas, two Certificate replicas, two Verification replicas, and the Gateway.
 - The end-to-end demo passed registration, login, application submission, certificate issuance, public verification, QR generation, status history, 403 role enforcement, revocation, 404 handling, and repeated load-balanced requests.
-- Gateway health is `{"status":"UP"}` and Eureka is healthy.
+- Gateway health is `{"status":"UP"}` and Eureka is healthy. Gateway Swagger UI exposes populated
+  OpenAPI definitions for Auth, Application, Certificate, and Verification, with requests targeting
+  the Gateway rather than internal container addresses.
 
 ## Review 1 — Architecture, Design & Initial Implementation
 
@@ -46,7 +48,7 @@
 ## Presentation checklist
 
 1. Open `http://localhost:8761` and show Eureka replicas.
-2. Open `http://localhost:8080/swagger-ui.html` and demonstrate register/login/application APIs.
+2. Open `http://localhost:8080/swagger-ui.html`, select a service, and demonstrate its documented APIs.
 3. Run `./scripts/demo.sh` and capture the complete output.
 4. Open `http://localhost:8080/actuator/health` and show `UP`.
 5. Show Docker Compose running with two Certificate/Application/Verification replicas.

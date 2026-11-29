@@ -11,8 +11,12 @@ docker compose ps               # every container should become "healthy"
 | URL | What |
 |---|---|
 | http://localhost:8080 | API gateway (the only public entry point) |
-| http://localhost:8080/swagger-ui.html | API documentation |
+| http://localhost:8080/swagger-ui.html | Aggregated Auth, Application, Certificate, and Verification APIs |
 | http://localhost:8761 | Eureka dashboard |
+
+Swagger UI fetches each service's OpenAPI document through the Gateway and Eureka. Use the
+**Select a definition** menu to choose a service; the relative API server URL keeps **Try it out**
+requests on the Gateway host instead of exposing internal Docker addresses.
 
 `certificate-service`, `application-service` and `verification-service` start with **2 replicas**
 each (`deploy.replicas` in `docker-compose.yml`). Scale further at any time:

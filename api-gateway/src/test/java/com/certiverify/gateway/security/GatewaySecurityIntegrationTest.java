@@ -152,6 +152,14 @@ class GatewaySecurityIntegrationTest {
     }
 
     @Test
+    @DisplayName("Swagger UI is public")
+    void swaggerUi_isPublic() throws Exception {
+
+        assertThat(mockMvc.perform(get("/swagger-ui.html")).andReturn().getResponse().getStatus())
+                .isNotIn(401, 403);
+    }
+
+    @Test
     @DisplayName("CORS: a configured frontend origin passes the pre-flight request")
     void cors_allowedOrigin_passes() throws Exception {
 

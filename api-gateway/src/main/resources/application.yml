@@ -12,6 +12,30 @@ spring:
       server:
         webmvc:
           routes:
+            - id: auth-service-openapi
+              uri: lb://AUTH-SERVICE
+              predicates:
+                - Path=/openapi/auth
+              filters:
+                - SetPath=/v3/api-docs
+            - id: application-service-openapi
+              uri: lb://APPLICATION-SERVICE
+              predicates:
+                - Path=/openapi/applications
+              filters:
+                - SetPath=/v3/api-docs
+            - id: certificate-service-openapi
+              uri: lb://CERTIFICATE-SERVICE
+              predicates:
+                - Path=/openapi/certificates
+              filters:
+                - SetPath=/v3/api-docs
+            - id: verification-service-openapi
+              uri: lb://VERIFICATION-SERVICE
+              predicates:
+                - Path=/openapi/verification
+              filters:
+                - SetPath=/v3/api-docs
             - id: auth-service
               uri: lb://AUTH-SERVICE
               predicates:
@@ -58,3 +82,14 @@ springdoc:
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
+    disable-swagger-default-url: true
+    urls-primary-name: Application Service
+    urls:
+      - name: Auth Service
+        url: /openapi/auth
+      - name: Application Service
+        url: /openapi/applications
+      - name: Certificate Service
+        url: /openapi/certificates
+      - name: Verification Service
+        url: /openapi/verification

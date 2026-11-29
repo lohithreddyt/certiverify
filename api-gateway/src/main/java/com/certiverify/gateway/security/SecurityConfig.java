@@ -136,7 +136,8 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/swagger-ui.html",
                     "/swagger-ui/**",
-                    "/v3/api-docs/**"
+                    "/v3/api-docs/**",
+                    "/openapi/**"
                 ).permitAll()
 
                 // Health probes + error dispatch. Without "/error" a 503 from

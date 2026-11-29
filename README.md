@@ -33,6 +33,9 @@ cp .env.example .env && docker compose up -d --build   # gateway on :8080, Eurek
 ./scripts/demo.sh                                      # scripted end-to-end demo
 ```
 Certificate, Application and Verification services run with 2 replicas each (load balanced through Eureka).
+Open `http://localhost:8080/swagger-ui.html` to view the aggregated Auth, Application, Certificate,
+and Verification APIs. Select a service from Swagger UI's API selector; each specification is routed
+through the gateway and resolved from Eureka.
 See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for scaling and the **Terraform / AWS** deployment,
 [`docs/TESTING.md`](docs/TESTING.md) for the test suite, [`docs/NEW_FEATURE.md`](docs/NEW_FEATURE.md)
 for the digital-signature + QR feature, and [`docs/PROJECT_COMPLETION.md`](docs/PROJECT_COMPLETION.md)
